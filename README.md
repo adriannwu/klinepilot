@@ -85,4 +85,4 @@ docker compose exec klinepilot python -m unittest discover -v
 
 在浏览器检查首页、净值图和逐年矩阵。验收文件可以保存到忽略的 `data/` 目录（首次启动后已创建）。使用 `docker compose down` 停止服务。
 
-参见 [贡献说明](CONTRIBUTING.md) 与 [发布前审查记录](docs/release-readiness.md)。目录已有 [Apache 2.0 许可证文本](LICENSE)，项目适用性由权利人确认。
+参见 [贡献说明](CONTRIBUTING.md) 与 [发布前审查记录](docs/release-readiness.md)。项目代码与文档按 [Apache License 2.0](LICENSE) 发布。第三方依赖和行情数据各自适用其许可证或供应商条款。公开演示使用合成数据，真实行情、缓存及生成的研究报告默认保存在本地 `data/`。

@@ -149,7 +149,7 @@ class ShortResistanceTests(unittest.TestCase):
         self.assertEqual(status, 200)
         for fragment in ('data-tab="short_resistance"', 'id="tab-short_resistance"',
                          'id="shortGateState"', 'id="shortResistanceBody"',
-                         '仓位 ≤0.25x', 'T+0 尾盘强平', '56.2%',
+                         '仓位 ≤0.25x', 'T+0 尾盘强平', '本地纸面模拟跟踪',
                          '-1x 反向 ETF（≤0.25x）', '-2x 反向 ETF（≤0.125x）'):
             self.assertIn(fragment, html)
 

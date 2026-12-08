@@ -2777,10 +2777,6 @@ DASHBOARD_HTML = render_names(r"""<!DOCTYPE html>
       </details>
       <div class="sub-header"><h3>纸面战绩与历史复盘</h3></div>
       <div class="kpi-grid">
-        <div class="kpi"><h4>1Y 规范回测基准</h4>
-          <p>样本内 190 笔 / 60.5% / +40.91R<br>样本外 121 笔 / 56.2% / +10.77R</p>
-          <p class="muted">上述为原形态统计。</p>
-        </div>
         <div class="kpi"><h4>本地纸面模拟跟踪</h4><div id="shortPaperSummary"></div>
           <p class="muted">胜率按有成交的结算单计算。尾盘强平按最后一根 15 分钟 K 线开盘价估算。</p>
         </div>
