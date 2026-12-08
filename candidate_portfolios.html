@@ -1,0 +1,325 @@
+<section id="tab-strategies" class="hidden" aria-label="策略排序">
+  <div class="panel">
+    <div class="sub-header"><strong>策略排序 · 独立 AI 四种宏观情景</strong></div>
+    <div class="section-pad muted">当前操作顺序为「{{strategy:leveraged}}」「{{strategy:donchian}}」。其余策略按跟踪分组、研究评级及硬熊情景下五年最大回撤 P90 排序。</div>
+    <div class="table-wrap" data-field="ranks"></div>
+  </div>
+  <div class="panel">
+    <div class="sub-header"><strong>Codex 推演 · 同组账户排序</strong><a href="?tab=outlook#outlook/1" onclick="if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault(); switchTab('outlook', true, '#outlook/1'); }">查看全部推演区间</a></div>
+    <div class="calc-bar"><label>研究分组 <select data-field="research-group"></select></label><span class="muted">按五年年化中位数降序，同收益优先展示较浅的 P90 回撤。</span></div>
+    <div class="table-wrap" data-field="codex-ranks"></div>
+  </div>
+  <p role="status" data-field="message"></p>
+</section>
+<section id="tab-balanced" class="hidden" aria-label="{{strategy:balanced}}">
+  <div class="strategy-guide">
+    <h2>策略说明 · {{strategy:balanced}}</h2>
+    <p>起步资金各半分给 Double 7 A3 1× 和月度动量。A3 根据收盘信号在 VOO 与科技 ETF 之间换仓；月度动量保留 40% VOO 核心仓，60% 配置动量卫星，每月轮换。</p>
+    <p>各子策略独立复投，权重随盈亏变化。下方按交易日列出操作建议；模拟盘在开盘价可用后自动执行，收盘后核验止损与净值。</p>
+  </div>
+</section>
+<section id="tab-leveraged" class="hidden" aria-label="{{strategy:leveraged}}">
+  <div class="strategy-guide">
+    <h2>策略说明 · {{strategy:leveraged}}</h2>
+    <p>起步资金各半分给 Double 7 A3 2× 和月度动量。A3 平时持有 VOO，进攻信号来自普通科技 ETF，触发后买入对应的 2× ETF。另一半按月度动量的 40% 核心、60% 卫星规则运行。</p>
+    <p>各子策略独立复投，权重随盈亏变化。下方按交易日列出操作建议；模拟盘在开盘价可用后自动执行，收盘后核验止损与净值。</p>
+  </div>
+</section>
+<section id="tab-triple" class="hidden" aria-label="{{strategy:triple}}">
+  <div class="strategy-guide">
+    <h2>策略说明 · {{strategy:triple}}</h2>
+    <p>起步资金按 35% A3 2×、35% 月度动量、30% 纯海龟突破分配。A3 根据科技 ETF 的回调信号换仓，月度动量按月轮换卫星，海龟在新高突破时入场并按退出规则卖出。此组合用于研究跟踪。</p>
+    <p>各子策略独立复投，权重随盈亏变化。下方按交易日列出操作建议；模拟盘在开盘价可用后自动执行，收盘后核验止损与净值。</p>
+  </div>
+</section>
+
+<template id="candidate-book">
+  <div class="d7-today" data-field="today" role="status" aria-live="polite">
+    <div class="d7-today-date"><span class="daily-label" data-field="today-label">每日操作</span><div class="d7-today-clock" data-field="today-day">—</div><div class="d7-today-tz">执行交易日 · 美东</div></div>
+    <div><div class="d7-today-title" data-field="today-title">正在读取每日操作建议…</div><div class="d7-today-detail d7-operation-lines" data-field="today-detail"></div></div>
+  </div>
+  <div class="strategy-hold"><strong>按策略应持有</strong><span data-field="holding-summary">等待账户数据</span></div>
+  <div class="panel d7-panel-sim">
+    <div class="sub-header"><strong>每日操作建议与执行</strong><button type="button" class="btn-light" data-field="plan-ai">AI 解读所选建议</button></div>
+    <div class="calc-bar"><label>交易日 <select data-field="plan-day"></select></label><span class="muted" data-field="plan-state"></span></div>
+    <div class="table-wrap" data-field="legs"></div>
+    <div class="section-pad muted" data-field="preview-note"></div><div class="table-wrap" data-field="preview"></div>
+    <div class="sub-header"><strong>当日模拟执行结果</strong></div><div class="table-wrap" data-field="day-fills"></div>
+  </div>
+  <div class="panel d7-panel-sim">
+    <div class="sub-header"><strong data-field="title"></strong><button type="button" class="btn-light" data-field="refresh">刷新账本</button></div>
+    <div class="section-pad">
+      <strong data-field="allocation"></strong><p class="muted" data-field="clock"></p>
+      <div class="kpi-grid" data-field="paper-values"></div><span class="muted" data-field="state"></span>
+    </div>
+    <div class="sub-header"><strong>模拟仓位</strong></div><div class="table-wrap" data-field="holdings"></div>
+  </div>
+  <div class="panel d7-panel-sim">
+    <div class="sub-header"><strong>模拟成交</strong></div>
+    <div class="table-wrap" data-field="fills"></div>
+  </div>
+  <div class="panel d7-panel-manual">
+    <div class="sub-header"><strong>手动成交账</strong><span class="muted">按实际成交价格和费用登记</span></div>
+    <div class="section-pad"><div class="kpi-grid" data-field="manual-values"></div><span class="muted" data-field="mark"></span></div>
+    <div class="table-wrap" data-field="actual-holdings"></div>
+    <form class="calc-bar" data-field="trade">
+      <label>标的<input name="ticker" required placeholder="如 VOO"><datalist data-field="symbols"></datalist></label>
+      <label>类型<select name="side"><option value="buy">买入</option><option value="sell">卖出</option><option value="dividend">现金分红</option><option value="split">拆股</option></select></label>
+      <label>时间（本机时区）<input type="datetime-local" style="width:auto" name="stamp" required step="1"></label>
+      <label><span data-field="qty-label">数量</span><input type="number" step="any" min="0.00000001" name="qty" required></label>
+      <label><span data-field="price-label">成交价（美元）</span><input type="number" step="any" min="0.00000001" name="price" required></label>
+      <label>实际费用（美元）<input type="number" name="fee" min="0" step=".01" value="1" required></label>
+      <button type="submit" class="primary">登记成交</button>
+    </form>
+    <div class="table-wrap" data-field="actual-trades"></div>
+  </div>
+  <div class="panel">
+    <div class="sub-header"><strong>模拟盘复盘</strong><button type="button" class="btn-light" data-field="review-ai">AI 复盘所选期间</button></div>
+    <div class="calc-bar"><label>周期 <select data-field="review-kind"><option value="day">日复盘</option><option value="week">周复盘</option><option value="month">月复盘</option></select></label>
+      <label>期间 <select data-field="review-period"></select></label><span class="muted" data-field="review-note"></span></div>
+    <div class="section-pad"><div class="kpi-grid" data-field="review-values"></div><div class="table-wrap" data-field="attribution"></div>
+    <div data-field="monthly-bias" hidden><h3>月度偏差归因</h3><p data-field="bias-note"></p>
+    <div class="table-wrap" data-field="bias-leaders"></div><p class="muted">池外样本观察电力和工业轮动；池内列出期初未直接持有、涨幅领先的标的。信号滞后用首次买入前已发生的涨幅衡量，只列出期间涨幅超过 VOO 且错过正涨幅的样本，机会统计不含分红。杠杆差值含基金基准差异、换手和费用。</p></div></div>
+  </div>
+  <div class="panel">
+    <div class="sub-header"><strong>每日持仓穿透 · 相对 VOO</strong><span class="muted" data-field="exposure-date"></span></div>
+    <div class="section-pad"><div class="kpi-grid" data-field="exposure-values"></div>
+      <p class="muted">公司持仓合并直接持股与 ETF 披露的持股，优先使用发行方清单，按组合净值折算。行业采用基金披露的行业权重。2× ETF 按信号 ETF 近似计算双倍敞口；覆盖不全时，已识别权重和超配差值均为部分估计。</p></div>
+    <p class="section-pad muted" data-field="fund-sources"></p>
+    <div class="table-wrap" data-field="company-risk"></div><div class="table-wrap" data-field="sector-risk"></div>
+  </div>
+  <div class="panel">
+    <div class="sub-header"><strong>宏观与 AI · 样本外模拟对照</strong></div>
+    <div class="section-pad"><p data-field="research-state"></p>
+    <p class="muted">原组合、宏观规则和 AI 各自从相同本金起算。防守信号仅将 A3 进攻仓切回 VOO。观察数据和判断须在执行日开盘前留存，缺样日沿用原目标。AI 沿用「AI 连接」的组合自动复盘开关。</p>
+    <div class="table-wrap" data-field="macro-inputs"></div><div class="table-wrap" data-field="issuer-inputs"></div></div>
+    <div class="calc-bar"><label>样本窗口 <select data-field="trial-window"><option value="0">首次有效判断以来</option><option value="63">近 63 个交易日</option><option value="126">近 126 个交易日</option><option value="252">近 252 个交易日</option><option value="756">近 3 年</option><option value="1260">近 5 年</option></select></label></div>
+    <p class="section-pad muted" data-field="research-settled"></p><div class="table-wrap" data-field="trial-results"></div>
+  </div>
+  <details class="panel section-pad"><summary>每日模拟净值</summary><div class="table-wrap" data-field="history"></div></details>
+  <details class="panel section-pad"><summary>如何使用和核对</summary><p>模拟账与手动账分别从 10,000 美元起步。模拟从美东 2026-12-01 开盘起算，首次使用 11-30 收盘信号。系统在行情齐备后逐日补算历史模拟成交。模拟账按初始比例分配，各子策略独立买卖，资金此后随盈亏漂移。沿用 A3 的前一收盘目标、月度等权核卫和纯海龟规则，按已确认的下一交易日开盘及止损模拟，包含交易费用、滑点、拆股和分红。休市或缺数据时等待，补齐后按日期接续。</p><p>手动账按成交时间检查现金和持仓。分红填计息股数、每股分红和实际扣税；拆股填新股数与原股数的比值。手动账按确认收盘价估值。页面只做模拟和登记。</p></details>
+  <p role="status" aria-live="polite" data-field="message"></p>
+</template>
+
+<script>
+const candidateTabs = (() => {
+const accounts = new Map();
+const names = ['strategies','balanced','leveraged','triple'];
+const field = (root,id) => root.querySelector('[data-field="'+id+'"]');
+const usd=c=>c==null?'待估值':(c/100).toLocaleString('en-US',{style:'currency',currency:'USD'});
+const pct=n=>n==null?'待验证':n.toFixed(2)+'%';
+
+function button(label, fn, className = 'btn-light') {
+  const control = document.createElement('button');
+  control.type = 'button';
+  control.className = className;
+  control.textContent = label;
+  control.onclick = fn;
+  return control;
+}
+function grid(container,headers,rows,empty='暂无记录'){
+ const table=document.createElement('table'),h=table.createTHead().insertRow(),body=table.createTBody();
+ for(const label of headers){const th=document.createElement('th');th.textContent=label;h.append(th)}
+ for(const row of rows){const tr=body.insertRow();for(const v of row){const td=tr.insertCell();td.append(v??'—')}}
+ if(!rows.length){const cell=body.insertRow().insertCell();cell.colSpan=headers.length;cell.textContent=empty}
+ container.replaceChildren(table);
+}
+async function request(url,options){const res=await fetch(url,{cache:'no-store',...options});const data=await res.json();if(!res.ok)throw Error(data.error||'读取失败');return data}
+
+function mountBook(key, root){
+ root.querySelector('.strategy-guide').after(document.getElementById('candidate-book').content.cloneNode(true));
+ const el=id=>field(root,id), form=el('trade'), api='/api/portfolios/'+key;
+ el('title').textContent=root.getAttribute('aria-label')+' · 自动模拟账';
+ el('symbols').id='candidate-symbols-'+key;
+ form.elements.ticker.setAttribute('list',el('symbols').id);
+ let latestRead=0;
+ const msg=e=>{el('message').textContent=e.message};
+ function cards(id,items){
+   el(id).replaceChildren(...items.map(([label,value])=>{
+     const card=document.createElement('div'),name=document.createElement('div'),amount=document.createElement('div');
+     card.className='kpi';name.className='label';amount.className='val';
+     name.textContent=label;amount.textContent=value;card.append(name,amount);return card;
+   }));
+ }
+ let snapshot, chosenPlan, chosenPeriod;
+ const phases = {planned:'已保存 · 等待自动执行', open:'开盘已执行 · 待收盘核验', closed:'已收盘结算', rebuilt:'历史重建 · 已结算'};
+ function selectOptions(select,values,chosen) {
+   select.replaceChildren(...values.map(value=>new Option(value,value)));
+   if(values.includes(chosen))select.value=chosen;
+ }
+ function renderDaily(){
+   const d=snapshot, selected=el('plan-day').value;
+   const plan=d.daily_plans.find(p=>p.due===selected);
+   const advice=plan?.advice || (selected===d.expected_day && selected===d.next_day ? d.preview : null);
+   const actual=plan?.fills ?? plan?.open_fills ?? d.fills.filter(f=>f.day===selected);
+   const state=plan ? phases[plan.phase] : actual.length || d.history.some(r=>r.day===selected) ? '已有结算记录，缺少原建议快照' : '等待完整计划';
+   el('plan-state').textContent=state+(plan?' · 信号 '+plan.signal_day+(plan.before_open?' · 开盘前保存':' · 开盘后生成或历史补算'):'');
+   const legs=advice?.legs||{};
+   grid(el('legs'),['子策略','操作','信号依据','信号日持仓'],Object.entries(d.weights).map(([s])=>{
+     const leg=legs[s];return [d.labels[s],leg?.action||'等待数据',leg?.reason||advice?.message||state,leg?leg.holdings.join('、')||'现金':'—'];
+   }));
+   el('preview-note').textContent=(advice?.message||'')+' 开盘参考按信号日收盘价估算。按保存的标的与方向执行；按开盘价和资金重算数量。跳空止损与 SHY 现金管理按条件执行。';
+   grid(el('preview'),['子策略','标的','预计方向','预计数量','估算成交价','原因'],(advice?.fills||[]).map(f=>[d.labels[f.sleeve],f.ticker,types[f.side],f.qty,f.price,f.reason]),advice&&!advice.message?'预计无需调仓':'等待建议');
+   grid(el('day-fills'),['子策略','标的','方向','数量','模拟成交价','费用','原因'],actual.map(f=>[d.labels[f.sleeve],f.ticker,types[f.side],f.qty,f.price,usd(f.fee),f.reason]),plan?.phase==='planned'?'等待执行日开盘行情':d.history.some(r=>r.day===selected)||plan?.phase==='open'?'本日没有模拟成交':'等待模拟核算');
+   el('plan-ai').disabled=!plan;
+ }
+ const armNames={macro:'宏观防守',ai:'AI 防守',single:'进攻仓改用 1× 信号 ETF'};
+ const sectorNames={technology:'信息技术',financial_services:'金融',healthcare:'医疗',industrials:'工业',consumer_cyclical:'可选消费',consumer_defensive:'必需消费',communication_services:'通信',utilities:'公用事业',energy:'能源',realestate:'房地产',real_estate:'房地产',basic_materials:'原材料'};
+ function trials(){
+   const window=Number(el('trial-window').value);
+   const rows=snapshot.research.trials.filter(r=>r.window===window);
+   grid(el('trial-results'),['方案 / 有效判断','区间','扣费净收益','相对 VOO','最大回撤','已修复最长水下期 / 当前水下期'],rows.flatMap(r=>[
+     [armNames[r.arm]+' · '+r.calls+'/'+r.days+(r.arm==='single'?'':' · 改变目标 '+r.changed+' 日'),r.shadow],[ '同期原组合',r.base],['同期 VOO',r.voo]
+   ].map(([label,v])=>[label,r.start+' 至 '+r.end,pct(v.net),pct(v.net-r.voo.net),pct(v.drawdown),v.recovery+' / '+v.underwater+' 个交易日'])),'等待开盘前判断、同期行情和足够的已结算交易日');
+ }
+ el('trial-window').onchange=trials;
+ function renderResearch(){
+   const r=snapshot.research,x=r.exposure;
+   el('exposure-date').textContent='收盘 '+r.day+' · '+(r.observed?'采集 '+new Date(r.observed).toLocaleString():'等待当期披露快照');
+   el('fund-sources').textContent=Object.entries(r.fund_sources).map(([k,f])=>k+' · '+(f.as_of?'发行方 '+f.as_of:'Yahoo 主要持股')+' · '+f.count+' 项').join(' ｜ ');
+   cards('exposure-values',[['现金',pct(x.cash)],['短债 SHY',pct(x.bonds)],['尚未识别到公司',pct(x.unresolved)],['杠杆代理名义敞口',pct(x.proxy)]]);
+   for(const [id,rows,title] of [['company-risk',x.companies,'已识别前十大公司'],['sector-risk',x.sectors,'行业']]){
+     grid(el(id),[title,'占净值','相对 VOO（百分点）'],rows.map(a=>[id==='sector-risk'?(sectorNames[a.name]||a.name):a.name,pct(a.weight),a.active==null?'待覆盖':a.active.toFixed(2)]));
+   }
+   el('research-settled').textContent='对照账最近结算 · '+(Object.entries(r.settled).map(([k,v])=>(armNames[k]||'VOO')+' '+v).join(' ｜ ')||'等待行情与首日结算');
+   const decisions=Object.entries(r.calls).map(([k,v])=>armNames[k]+'：'+(v.mode==='defend'?'切回 VOO':'沿用原目标')+' · '+v.reason+(v.model?' · '+v.model:''));
+   el('research-state').textContent=(decisions.join(' ｜ ')||'本期暂无开盘前判断')+(Object.keys(r.errors).length?' ｜ 数据待补：'+Object.keys(r.errors).join('、'):'');
+   const hints={DFF:'联邦基金有效利率',DFII10:'十年期实际利率',BAMLH0A0HYM2:'美国高收益债信用利差'};
+   grid(el('macro-inputs'),['FRED 指标','数据日','水平','近 20 期变化（百分点）'],Object.entries(r.rates).map(([k,v])=>[hints[k],v.date,pct(v.value),v.change_pp.toFixed(2)]),'等待利率与信用利差');
+   grid(el('issuer-inputs'),['AI 相关公司','下财年 EPS 预期近 30 日变化','最新财报期','公司总资本开支（亿美元）'],Object.entries(r.issuers).map(([k,v])=>[k,pct(v.forward_eps_change_pct),v.fiscal_end,v.capex_total_usd==null?'待披露':(v.capex_total_usd/1e8).toFixed(2)]),'等待盈利预期与资本开支披露');
+   trials();
+ }
+ function renderReview(){
+   const d=snapshot, kind=el('review-kind').value, rows=d.reviews[kind];
+   selectOptions(el('review-period'),rows.map(r=>r.period),chosenPeriod);
+   const r=rows.find(row=>row.period===el('review-period').value);
+   el('monthly-bias').hidden=kind!=='month'||!r;
+   if(kind==='month' && r){
+     const b=r.bias||{};
+     el('bias-note').textContent=b.first?'相对 VOO '+(b.excess==null?'待结算':b.excess.toFixed(2)+' 个百分点')+' · 成交费用 '+usd(b.fees)+'（期初净值 '+pct(b.fee_pct)+'） · 买卖总额 / 期初净值 '+pct(b.turnover_pct)+(b.leverage_gap==null?'':' · 相对 1× 执行 '+b.leverage_gap.toFixed(2)+' 个百分点')+' · 机会样本覆盖 '+b.covered+'/'+b.days+' 日'+(b.opportunity_since?' · 连续可核对区间自 '+b.opportunity_since:' · 等待开盘前股票池及 VOO 行情'):'等待同期账本与行情';
+     grid(el('bias-leaders'),['观察类型','标的','期间价格涨幅','买入前涨幅','首次直接买入'],['outside','inside'].flatMap(k=>(b[k]||[]).map(v=>[k==='outside'?'池外观察样本':'池内入场时点',v.ticker,pct(v.gain),pct(v.before_buy),v.buy||'本期未直接买入'])),'暂无具备完整数据的正涨幅样本');
+   }
+   el('review-ai').disabled=!r;
+   el('review-note').textContent=r ? r.first+' 至 '+r.last+' · '+r.days+' 个交易日 · '+(r.complete?'期间已结算':'本期累计') : '等待首个交易日结算';
+   if(r){
+     const focus={day:'核对计划与成交',week:'核对周内回撤与各引擎贡献',month:'核对调仓成本与期末权重'};
+     el('review-note').textContent+=' · '+focus[kind]+' · '+r.comparable_days+'/'+r.days+' 日可核对开盘建议，额外条件单 '+r.additional+' 笔';
+   }
+   cards('review-values',r?[['扣费净盈亏',usd(r.pnl_cents)],['期间收益率',pct(r.return_pct)],['期间收盘最大回撤',pct(r.drawdown_pct)],['模拟成交','买 '+r.buy_count+' / 卖 '+r.sell_count],['成交费用',usd(r.fees_cents)],['开盘建议匹配',r.comparable_days ? r.matched+' / '+r.planned+' 笔' : '缺少计划快照']]:[]);
+   grid(el('attribution'),['子策略','本期净盈亏贡献','期末权重','初始配置'],r?Object.keys(d.weights).map(s=>[d.labels[s],usd(r.sleeve_pnl_cents[s]),pct(r.sleeve_weight_pct[s]),pct(d.weights[s])]):[]);
+ }
+ el('plan-day').onchange=()=>{chosenPlan=el('plan-day').value;renderDaily()};
+ el('review-kind').onchange=()=>{chosenPeriod=null;renderReview()};
+ el('review-period').onchange=()=>{chosenPeriod=el('review-period').value;renderReview()};
+ function explain(mode){document.getElementById('analysis-'+key).scrollIntoView({block:'start'});runAnalysis(key,mode)}
+ el('plan-ai').onclick=()=>explain('plan');
+ el('review-ai').onclick=()=>explain('review');
+const localStamp=(t=new Date())=>new Date(t.getTime()-t.getTimezoneOffset()*60000).toISOString().slice(0,19);
+function uuid(){const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;const s=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');return [s.slice(0,8),s.slice(8,12),s.slice(12,16),s.slice(16,20),s.slice(20)].join('-')}
+let token=uuid();
+const types={buy:'买入',sell:'卖出',dividend:'现金分红',split:'拆股'};
+function configure(){const side=form.elements.side.value;el('qty-label').textContent=side==='split'?'拆股比例':side==='dividend'?'计息股数':'数量';el('price-label').textContent=side==='dividend'?'每股分红（美元）':'成交价（美元）';form.elements.price.disabled=side==='split'}
+function take(fill){const f=form.elements;f.ticker.value=fill.ticker;f.side.value=fill.side;f.qty.value=fill.qty;f.price.value=fill.price;f.fee.value=(fill.fee/100).toFixed(2);configure();token=uuid();form.scrollIntoView({block:'center'});f.stamp.focus()}
+async function undo(id){if(!confirm('撤销这笔手动登记？'))return;try{await request(api+'/manual/'+id,{method:'DELETE'});await load()}catch(e){msg(e)}}
+async function load(){
+ const sequence=++latestRead;
+ const d=await request(api);
+ if(sequence!==latestRead)return;
+ el('title').textContent=d.label+' · 自动模拟账';
+ el('allocation').textContent=Object.entries(d.weights).map(([k,w])=>d.labels[k]+' '+w+'%').join(' ＋ ')+(key==='triple'?' · 研究候选，组合级五年数据待验证':' · 组合模拟');
+ el('clock').textContent='模拟起算日 '+d.first_trade_day+' · 首个信号日 '+d.start+' · '+(d.history.length?'已记账至 '+d.day:'等待首日成交核算')+' · 下一待核算交易日 '+d.next_day+'（美东） · 每 5 分钟检查，上次 '+(d.status.checked?new Date(d.status.checked).toLocaleString():'等待首次同步')+' · 预计下次 '+(d.next_check?new Date(d.next_check).toLocaleString():'启动后');
+ el('state').textContent=d.status.message||'等待首个交易日';const books=Object.entries(d.open_books||d.books);
+ cards('paper-values',[['初始本金',usd(d.capital)],['已结算收盘净值',usd(d.equity)],['收盘累计净收益',usd(d.equity-d.capital)],['可用现金',usd(books.reduce((n,[,b])=>n+b.cash,0))],['最大收盘回撤',pct(d.drawdown)]]);
+ el('holding-summary').textContent = (d.open_books ? '开盘核算后' : d.history.length ? '最近收盘 ' + d.day : '等待首次成交') +
+   ' · 模拟持仓\n' + books.map(([key, book]) => d.labels[key] + ' · ' +
+     strategyHoldingText(Object.entries(book.positions).map(([ticker, position]) => ({ticker, qty:position.qty})))).join('\n');
+ const pos=[];for(const [k,b] of books){pos.push([d.labels[k],'现金','—',usd(b.cash)]);for(const [s,p] of Object.entries(b.positions))pos.push([d.labels[k],s,p.qty,usd(Math.round(p.qty*p.mark*100))])}
+ grid(el('holdings'),['子策略','标的','股数','市值'],pos);
+ snapshot=d;
+ const current=d.daily_plans.find(p=>p.due===d.expected_day);
+ const latest=current?.advice || (d.next_day===d.expected_day ? d.preview : null);
+ const days=[...new Set([d.expected_day,...d.daily_plans.map(p=>p.due),...d.history.map(r=>r.day)])].sort().reverse();
+ selectOptions(el('plan-day'),days,days.includes(chosenPlan)?chosenPlan:d.expected_day);
+ el('today-day').textContent=d.expected_day;
+ const executed=current && current.phase!=='planned';
+ const recorded=current?.fills ?? current?.open_fills;
+ const complete=!!latest && !latest.message;
+ const orders=executed ? recorded : complete ? latest.fills : null;
+ const signalDay=current?.signal_day || (latest ? d.day : null);
+ const phase=executed ? phases[current.phase] : !complete ? '等待完整信号' :
+   !current ? '建议预览 · 尚未保存' : Date.now() >= d.expected_open*1000 ? '等待开盘行情与模拟核算' : '已保存 · 等待开盘';
+ el('today-label').textContent=phase;
+ el('today-title').textContent=executed ? (orders?.length?'本日模拟成交':orders?'本日没有模拟成交':'等待成交明细') :
+   !complete?'暂无可执行建议':orders?.length?'预计开盘调仓':'维持当前仓位，无需调仓';
+ el('today').classList.toggle('action',!!current && !executed && !!orders?.length);
+ el('today').classList.toggle('settled',!!executed);
+ const lines=[(signalDay?'信号日（美东收盘） '+signalDay+' ｜ ':'')+openingTimes(d.expected_open)];
+ for(const sleeve of Object.keys(d.weights)){
+   const items=orders?.filter(f=>f.sleeve===sleeve);
+   const leg=latest?.legs?.[sleeve];
+   const trades=items?.map(f=>(f.side==='buy'?'买入 ':'卖出 ')+f.ticker+' '+f.qty+' 股'+
+     (executed && f.reason?'（'+f.reason+'）':'')).join('，');
+   const text=trades ? (executed?'已模拟':'预计')+trades :
+     executed ? (orders?'本日没有模拟成交':'等待成交明细') : complete ? leg?.action||'无需调仓' : '等待完整信号';
+   lines.push(d.labels[sleeve]+' · '+text);
+ }
+ if(current && !current.before_open) lines.push('此计划于开盘后保存或补算。');
+ if(!complete || (current?.phase==='planned' && Date.now() >= d.expected_open*1000)) lines.push(latest?.message || d.status.message);
+ lines.push('计划股数按前收盘价估算，模拟盘按开盘价和可用资金核算。月度动量的盘中硬止损在收盘后核验。');
+ el('today-detail').textContent=lines.filter(Boolean).join('\n');
+ renderDaily();renderReview();renderResearch();
+ grid(el('fills'),['模拟日','信号日','子策略','标的','方向','数量','成交价','费用','原因','操作'],d.fills.map(f=>[f.day,f.signal_day,d.labels[f.sleeve],f.ticker,types[f.side],f.qty,f.price,usd(f.fee),f.reason,button('带入手动账',()=>take(f))]));
+ const m=d.manual;cards('manual-values',[['手动净值',usd(m.equity)],['累计净收益',usd(m.equity==null?null:m.equity-d.capital)],['可用现金',usd(m.cash)],['已登记费用',usd(m.fees)]]);
+ el('mark').textContent='持仓估值日（美东） '+(d.quote_day||'等待行情');
+ grid(el('actual-holdings'),['手动持仓','数量','收盘市值'],m.positions.map(p=>[p.ticker,p.qty,usd(p.market)]),'当前持有现金');
+ grid(el('actual-trades'),['登记时间','标的','类型','数量 / 比例','单价','费用','操作'],m.trades.map(t=>[new Date(t.stamp).toLocaleString(),t.ticker,types[t.side],t.qty,t.price,usd(t.fee),button('撤销',()=>undo(t.id),'btn-danger-light')]));
+ grid(el('history'),['交易日','组合收盘净值','累计净收益'],d.history.map(r=>[r.day,usd(r.equity),usd(r.equity-d.capital)]));
+ el('symbols').replaceChildren(...d.symbols.map(s=>new Option(s,s)));
+}
+form.elements.side.onchange=configure;form.oninput=()=>{token=uuid()};form.elements.stamp.value=localStamp();
+form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button.primary');b.disabled=true;
+ try{const data=Object.fromEntries(new FormData(form));data.stamp=new Date(data.stamp).toISOString();data.request_id=token;
+ await request(api+'/manual',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ token=uuid();form.reset();configure();form.elements.stamp.value=localStamp();el('message').textContent='成交已登记';await load()}catch(e){msg(e)}finally{b.disabled=false}};
+
+ const refresh=()=>load().catch(msg);
+ el('refresh').onclick=refresh;
+ return refresh;
+}
+
+async function loadRanking(root){
+ const el=id=>field(root,id);
+ const tabs={d7_xlk:'double7',d7_a3_1x:'a3',d7_a3_2x:'a3_2x',cs_weekly_60_40:'portfolio',mm_ew_40_60:'monthly_mom',mm_invvol_40_60:'monthly_mom',ndx_unified_v2:'picks',donchian_20:'donchian',donchian_core40:'donchian_core40',core12_swing:'swing',core12_intraday:'intraday'};
+ const d=await request('/api/strategy-ranking');
+ const groups=Object.keys(d.codex),picker=el('research-group'), previous=picker.value;
+ picker.replaceChildren(...groups.map(g=>new Option(g+'（'+d.codex[g].length+'）',g)));
+ if(groups.includes(previous))picker.value=previous;
+ picker.onchange=()=>grid(el('codex-ranks'),['组内顺序','账户或规则','年化中位','最大回撤 P90'],(d.codex[picker.value]||[]).map((r,i)=>[i+1,r.label,pct(r.cagr),pct(r.risk)]));
+ picker.onchange();
+ function rating(tier){
+   if(tier!=='X')return tier;
+   const badge=document.createElement('span');
+   badge.className='badge b-neg';badge.textContent='X · 已淘汰';
+   return badge;
+ }
+ grid(el('ranks'),['顺序','策略','跟踪定位','研究评级','基准年化 P50','硬熊回撤 P90','查看'],d.rows.map((r,i)=>[i+1,r.label,r.level,rating(r.tier),pct(r.cagr),pct(r.risk),button(r.page?'组合账户':tabs[r.key]?'策略页':'研究对照',()=>switchTab(r.page||tabs[r.key]||'forecast5y'))]));
+ el('message').textContent='';
+}
+
+function refresh(tab){
+ const root=document.getElementById('tab-'+tab);
+ if(tab==='strategies'){
+   loadRanking(root).catch(e=>{field(root,'message').textContent=e.message});
+   return;
+ }
+ if(!accounts.has(tab))accounts.set(tab,mountBook(tab,root));
+ accounts.get(tab)();
+}
+function subject(key, mode){
+  const root=document.getElementById('tab-'+key);
+  if(mode==='plan') return 'plan:'+field(root,'plan-day').value;
+  return field(root,'review-kind').value+':'+field(root,'review-period').value;
+}
+return {names,refresh,subject};
+})();
+</script>

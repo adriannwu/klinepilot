@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>策略研究 · KLinePilot</title>
+<style>
+*{box-sizing:border-box}body{max-width:1500px;margin:auto;padding:24px;background:#f6f8fa;color:#1e293b;font:15px/1.5 system-ui,sans-serif}
+nav,.calc-bar,.sub-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav{margin:12px 0}a{color:#215f9d}.strategy-guide,.panel{margin:12px 0;background:white;border:1px solid #dbe2eb;border-radius:8px;overflow:hidden}
+.strategy-guide,.calc-bar,.sub-header{padding:12px 16px}.strategy-guide{border-left:3px solid #2563eb}.strategy-guide h2,.strategy-guide p{margin:0}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:9px 12px;text-align:left;border-bottom:1px solid #dbe2eb;white-space:nowrap}th{background:#f8fafc}
+.hidden{display:none}.muted{color:#526278}.pos{color:#16634d}.neg,.b-neg{color:#a12f2f}.badge{font-size:.85em;padding:2px 6px;border-radius:6px}.b-b{background:#eff6ff;color:#194d8a}
+</style></head><body><header><b>KLinePilot · 策略研究</b><nav><a href="#overview">策略对比</a><a href="#outlook">历史年度推演</a></nav></header><main>
+<!-- RESEARCH START -->
+<section id="tab-comparisons" class="hidden" aria-label="策略对比">
+  <div class="strategy-guide"><h2>策略对比</h2><p>先选择研究主题，再选择比较项目。比较收益与回撤时，请核对表格的本金、期间和成交口径。</p></div>
+</section>
+<section id="tab-outlook" class="hidden" aria-label="历史年度推演">
+  <div class="strategy-guide"><h2><span class="badge b-b">Codex 推演</span> 历史年度推演</h2><p>用历史年度收益重组未来五年的可能路径。选择比较项目查看收益区间、压力情景或待验证策略。</p></div>
+</section>
+<template id="research-view">
+  <div class="panel research-panel">
+    <div class="calc-bar">
+      <label data-field="group-label">研究主题 <select data-field="group"></select></label>
+      <label>比较项目 <select data-field="study"></select></label>
+    </div>
+    <div class="sub-header"><strong data-field="heading"></strong><span class="muted" data-field="period"></span></div>
+    <div class="section-pad muted" data-field="help"></div>
+    <div class="calc-bar" data-field="filter-tools" hidden>
+      <label>筛选策略或研究分组 <input type="search" data-field="filter" placeholder="例如 A3、核心 12"></label>
+      <span class="muted" data-field="matches" role="status"></span>
+    </div>
+    <div class="table-wrap" tabindex="0" aria-label="研究数据"><table><thead></thead><tbody></tbody></table></div>
+  </div>
+</template>
+<style>
+.research-panel [hidden]{display:none}.research-panel .calc-bar label{flex-wrap:wrap;max-width:100%}
+.research-panel select,.research-panel input[type=search]{font:inherit;max-width:100%;width:auto;padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;background:white}
+.research-panel .sub-header{flex-wrap:wrap;gap:8px}.research-panel .table-wrap{overflow:auto;max-height:68vh}
+.research-panel th{position:sticky;top:0;z-index:1}.research-panel .section-pad{padding:10px 16px}
+</style>
+<script type="application/json" id="data">[["overview", "合成演示", "合成数据", "净值由人工构造。导入本地研究快照后可查看完整历史策略对比。", [{"title": "两条虚构净值路径", "headers": ["路径", "起始净值", "期末净值"], "rows": [["例 A", "$10,000", "$10,700"], ["例 B", "$10,000", "$10,100"]]}]], ["outlook", "合成演示", "合成数据", "未来情景推演对应一组假设下的结果分布。下表只用于演示字段。", [{"title": "情景输出字段", "headers": ["虚构情景", "P10 期末净值", "P50 期末净值", "P90 期末净值"], "rows": [["例 A", "$8,800", "$10,100", "$11,200"]]}]]]</script>
+<script>
+const researchTabs = (() => {
+  const groups = JSON.parse(document.getElementById('data').textContent);
+  function badge(text, style) {
+    const span = document.createElement('span');
+    span.className = 'badge ' + style;
+    span.textContent = text;
+    return span;
+  }
+  function show(tab, hash, navigate) {
+    const section = document.getElementById('tab-' + tab);
+    const available = groups.filter(([slug]) => (slug === 'outlook') === (tab === 'outlook'));
+    const [requested, index] = hash.slice(1).split('/');
+    const [slug, title, period, help, tables] = available.find(([id]) => id === requested) || available[0];
+    const selected = /^\d+$/.test(index) && tables[Number(index)] ? Number(index) : 0;
+    const key = slug + '/' + selected;
+    if (section.dataset.study === key) return;
+    section.dataset.study = key;
+    if (!section.querySelector('.research-panel')) section.append(document.getElementById('research-view').content.cloneNode(true));
+    const field = name => section.querySelector('[data-field="' + name + '"]');
+    field('group-label').hidden = available.length === 1;
+    field('group').replaceChildren(...available.map(([id, name,,, studies]) => {
+      const source = studies[0].sourceLabel;
+      return new Option(source ? source + ' · ' + name : name, id);
+    }));
+    field('group').value = slug;
+    field('group').onchange = e => navigate('#' + e.target.value);
+    field('study').replaceChildren(...tables.map((t,i) => new Option(t.title +
+      (tables.some(other => other !== t && other.title === t.title) ? ' · ' + t.headers[0] : ''), i)));
+    field('study').value = String(selected);
+    field('study').onchange = e => navigate('#' + slug + '/' + e.target.value);
+    const table = tables[selected];
+    field('heading').textContent = table.title;
+    if (table.sourceLabel) field('heading').prepend(badge(table.sourceLabel, 'b-b'), ' ');
+    field('period').textContent = period;
+    field('help').textContent = [table.note, help].filter(Boolean).join(' ');
+    const grid = section.querySelector('table');
+    grid.setAttribute('aria-label', title + ' · ' + table.title);
+    grid.tHead.replaceChildren();
+    const header = grid.tHead.insertRow();
+    for (const label of table.headers) {
+      const cell = document.createElement('th');
+      cell.scope = 'col';
+      cell.textContent = label;
+      header.append(cell);
+    }
+    const body = grid.tBodies[0];
+    body.replaceChildren();
+    for (const values of table.rows) {
+      const row = body.insertRow();
+      values.forEach((value,i) => {
+        const cell = row.insertCell();
+        cell.textContent = value;
+        if (i === 0 && slug === 'forecast-5y-all' && value.startsWith('[X] '))
+          cell.replaceChildren(badge('X · 已淘汰', 'b-neg'), ' ' + value.slice(4));
+        if (i && /^[-−+]?\d+(\.\d+)?%$/.test(value) && /收益|年化|回撤|累计/.test(table.headers[i]) && !/波动/.test(table.headers[i]))
+          cell.className = /回撤/.test(table.headers[i]) || /^[-−]/.test(value) ? 'neg' : 'pos';
+      });
+    }
+    const scroll = section.querySelector('.table-wrap');
+    scroll.scrollTop = scroll.scrollLeft = 0;
+    field('filter-tools').hidden = !table.searchable;
+    const filter = field('filter');
+    filter.value = '';
+    if (table.searchable) {
+      const rows = Array.from(body.rows);
+      const labels = table.rows.map(([account,group]) => (account + ' ' + group).toLowerCase());
+      filter.oninput = () => {
+        const words = filter.value.trim().toLowerCase().split(/\s+/);
+        let count = 0;
+        rows.forEach((row,i) => {
+          row.hidden = !words.every(word => labels[i].includes(word));
+          if (!row.hidden) count++;
+        });
+        field('matches').textContent = count + ' / ' + rows.length + ' 项';
+        scroll.scrollTop = 0;
+      };
+      filter.oninput();
+    }
+  }
+  return {show};
+})();
+</script>
+<!-- RESEARCH END -->
+</main><script>
+function openResearch() {
+  const tab = location.hash.slice(1).split('/')[0] === 'outlook' ? 'outlook' : 'comparisons';
+  for (const panel of document.querySelectorAll('main > section')) panel.classList.toggle('hidden', panel.id !== 'tab-' + tab);
+  researchTabs.show(tab, location.hash, hash => {location.hash = hash;});
+}
+window.addEventListener('hashchange', openResearch);
+openResearch();
+</script></body></html>

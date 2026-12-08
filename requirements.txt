@@ -1,0 +1,2 @@
+cryptography==50.0.2
+yfinance==1.4.1

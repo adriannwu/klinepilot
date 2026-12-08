@@ -1,0 +1,48 @@
+    <div class="panel d7-panel-manual turtle-manual" id="{{ledger}}-manual">
+      <div class="sub-header"><strong>{{ledger_title}}<span class="tag-manual">独立手工录入</span></strong><span class="muted">支持 VOO / SHY 及 当前股票池标的 · 自动算实时浮盈与已实现盈亏</span></div>
+      <div class="section-pad">
+        <p id="{{ledger}}ManualPositions"></p>
+        <div class="kpi-grid">
+          <div class="kpi k-float"><div class="label">当前持仓浮动盈亏</div><div class="val" id="{{ledger}}ManualUnrealized">—</div><div class="sub" id="{{ledger}}ManualQuotes"></div></div>
+          <div class="kpi k-profit"><div class="label">盈利合计</div><div class="val" id="{{ledger}}ManualProfit">—</div></div>
+          <div class="kpi k-loss"><div class="label">亏损合计</div><div class="val" id="{{ledger}}ManualLoss">—</div></div>
+          <div class="kpi k-realized"><div class="label">已实现净盈亏</div><div class="val" id="{{ledger}}ManualPnl">—</div></div>
+          <div class="kpi k-winrate"><div class="label">卖出胜率</div><div class="val" id="{{ledger}}ManualWinRate">—</div></div>
+        </div>
+      </div>
+      <datalist id="{{ledger}}SymbolList"></datalist>
+      <form id="{{ledger}}ManualTradeForm" onsubmit="{{ledger}}Ledger.saveDonManualTrade(event)">
+        <fieldset id="{{ledger}}ManualTradeFields" class="calc-bar" style="border:0;margin:0;min-width:0" disabled>
+          <label>成交时间（本地）<input name="traded_at" type="datetime-local" style="width:auto" required></label>
+          <label>标的 <input name="ticker" list="{{ledger}}SymbolList" placeholder="如 NVDA / VOO" style="width:110px;text-transform:uppercase" required></label>
+          <label>方向 <select name="side"><option value="buy">买入</option><option value="sell">卖出</option></select></label>
+          <label>成交价（美元）<input name="price" type="number" min="0.00000001" max="1000000000" step="0.00000001" required></label>
+          <label>数量（股）<input name="quantity" type="number" min="0.00000001" max="1000000000" step="0.00000001" required></label>
+          <button type="submit" class="primary" id="{{ledger}}ManualTradeSubmit">记录成交</button>
+          <button type="button" class="btn-light hidden" id="{{ledger}}ManualTradeCancel" onclick="{{ledger}}Ledger.cancelDonManualTradeEdit()">取消编辑</button>
+        </fieldset>
+        <p id="{{ledger}}ManualTradeStatus" class="section-pad" role="status">正在读取手动交易…</p>
+      </form>
+      <form id="{{ledger}}ManualForm" class="hidden" onsubmit="{{ledger}}Ledger.saveDonManualHoldings(event)">
+        <fieldset id="{{ledger}}ManualFields" class="section-pad" style="border:0;margin:0;min-width:0" disabled>
+          <div class="calc-bar" style="padding:0 0 8px 0">
+            <label>期初持仓标的 <input name="initTicker" list="{{ledger}}SymbolList" placeholder="如 VOO" style="width:110px;text-transform:uppercase"></label>
+            <label>每股成本($) <input name="initCost" type="number" min="0.00000001" step="any"></label>
+            <label>数量(股) <input name="initQty" type="number" min="0.00000001" step="any"></label>
+            <button type="button" class="btn-light" onclick="{{ledger}}Ledger.addDonInitHolding()">添加/更新期初行</button>
+            <button type="submit" class="primary">保存期初持仓</button>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>标的</th><th>每股成本($)</th><th>数量(股)</th><th>操作</th></tr></thead>
+            <tbody id="{{ledger}}InitHoldingsBody"></tbody>
+          </table></div>
+          <p class="muted">录入第一笔成交后锁定期初持仓。</p>
+        </fieldset>
+        <p id="{{ledger}}ManualStatus" class="section-pad" role="status"></p>
+      </form>
+      <div class="sub-header"><strong>手动成交历史</strong><span class="muted">本地时间 · 美元 · 可编辑或删除后自动重算</span></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>成交时间</th><th>标的</th><th>方向</th><th>成交价</th><th>数量</th><th>已实现盈亏</th><th>操作</th></tr></thead>
+        <tbody id="{{ledger}}ManualHistory"></tbody>
+      </table></div>
+    </div>

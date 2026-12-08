@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>策略收益对比 · KLinePilot</title>
+<style>
+:root{color-scheme:light;--bg:#f5f7fb;--paper:#fff;--surface:#f8fafc;--ink:#0f172a;--muted:#475569;--line:#d9e2ef;--accent:#1d4ed8;--good:#047857;--warn:#b91c1c}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0b1120;--paper:#111827;--surface:#172235;--ink:#f1f5f9;--muted:#a7b6cc;--line:#334155;--accent:#93c5fd;--good:#6ee7b7;--warn:#fca5a5}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#0f172a;color:#fff}header nav,main{max-width:1480px;margin:auto;padding:16px clamp(14px,3vw,40px)}header a{color:#dbeafe}a{color:var(--accent)}
+nav,.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}nav strong{margin-right:auto}main{padding-bottom:48px}
+h1{font-size:clamp(24px,4vw,34px);margin:12px 0 4px}h2{font-size:19px;margin:0 0 10px}h3,p{margin:8px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:12px 0}
+section,.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}section{margin-top:16px}.card strong.value{display:block;font-size:24px;color:var(--accent);margin-top:4px}
+.muted,small{color:var(--muted)}.warn{color:var(--warn)}.positive{color:var(--good)}.badge{border:1px solid var(--line);border-radius:5px;padding:2px 7px;background:var(--surface)}
+button,select{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:6px 10px}button{cursor:pointer}button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:700}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.scroll{overflow:auto;margin-top:10px}
+table{border-collapse:collapse;width:100%}th,td{padding:8px 10px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}thead{background:var(--surface);color:var(--muted)}.num{text-align:right}th button{border:0;background:transparent;padding:0;color:inherit;font-weight:700}
+svg{display:block;width:100%;height:auto;min-width:540px;max-height:370px}svg text{fill:var(--muted);font-size:12px}svg line{stroke:var(--line)}svg circle:focus{stroke:var(--ink);stroke-width:3}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}.legend{display:flex;gap:12px;flex-wrap:wrap}summary{cursor:pointer;font-weight:650}
+#year-table .gain{background:color-mix(in srgb,var(--good) 12%,var(--paper))}
+#year-table .loss{background:color-mix(in srgb,var(--warn) 12%,var(--paper))}
+#year-table .crisis th{color:var(--warn);border-left:3px solid var(--warn)}
+#nav-chart{touch-action:pan-y}#nav-detail{min-height:3em}
+</style>
+</head>
+<body>
+<header><nav aria-label="报告导航"><strong>KLinePilot · K线领航</strong><a id="workbench" href="/?tab=comparisons" hidden>返回策略对比</a><a href="#dual-start">双起点</a><a href="#yearly-returns">逐年收益</a></nav></header>
+<main>
+<h1>策略收益对比</h1>
+<p id="period" class="muted"></p>
+<section id="dual-start">
+<h2>双起点最终收益对比</h2>
+<p id="dual-source" class="muted"></p>
+<div class="controls" id="starts" role="group" aria-label="起投日期">
+<button type="button" value="start_2005">2005 年起投 $10,000</button>
+<button type="button" value="start_2016">2016 年起投 $10,000</button>
+<button type="button" value="both">双起点并排对比</button>
+</div>
+<div class="scroll" tabindex="0" aria-label="双起点终值表"><table id="dual-table"></table></div>
+<p><label>净值坐标 <select id="nav-scale"><option value="log">对数</option><option value="linear">线性</option></select></label></p>
+<div class="controls" id="nav-series" role="group" aria-label="显示策略曲线"></div>
+<div class="scroll"><svg id="nav-chart" viewBox="0 0 820 325" role="img" aria-label="双起点每日净值曲线"></svg></div>
+<p id="nav-detail" class="muted" role="status">悬停查看交易日及净值。实线代表 2005 起点，虚线代表 2016 起点。</p>
+</section>
+<section id="yearly-returns">
+<h2>逐年收益对比矩阵</h2>
+<div class="controls">
+<label>本金起点 <select id="year-start"><option value="start_2005">2005 年</option><option value="start_2016">2016 年</option></select></label>
+<label>显示年份 <select id="year-window"><option value="all">全部可用年份</option><option value="recent">近 11 年 2016–2026</option></select></label>
+<label>数据 <select id="year-mode"><option value="return">年度收益率 (%)</option><option value="nav">当年年末净值 ($)</option></select></label>
+</div>
+<p class="muted">绿色为正收益，红色为负收益。▲ 表示当年跑赢 QQQ。</p>
+<div class="scroll" tabindex="0" aria-label="逐年收益矩阵"><table id="year-table"></table></div>
+</section>
+</main>
+<script id="dual-start-data" type="application/json">{"source":"synthetic-demo","initial_usd":10000,"end":"2017-12-29","start_2005":{"start":"2005-01-03","days":["2005-01-03","2015-12-31","2016-01-04","2016-12-30","2017-01-03","2017-12-29"],"strategies":{"QQQ":{"nav_cents":[1000000,960000,975000,995000,965000,1045000],"end_usd":10450.0,"total_ret_pct":4.499999999999993,"cagr_pct":0.33954135134830477,"max_dd_pct":-4.0000000000000036,"beat_qqq_years":0,"total_years":4,"yearly":[{"year":2005,"end_usd":10000.0,"ret_pct":0.0,"qqq_diff_pp":0.0},{"year":2015,"end_usd":9600.0,"ret_pct":-4.0000000000000036,"qqq_diff_pp":0.0},{"year":2016,"end_usd":9950.0,"ret_pct":3.645833333333326,"qqq_diff_pp":0.0},{"year":2017,"end_usd":10450.0,"ret_pct":5.025125628140703,"qqq_diff_pp":0.0}]},"VOO":{"nav_cents":[1000000,965400,975000,998100,966400,1047500],"end_usd":10475.0,"total_ret_pct":4.75000000000001,"cagr_pct":0.3580065470027316,"max_dd_pct":-3.4599999999999964,"beat_qqq_years":1,"total_years":4,"yearly":[{"year":2005,"end_usd":10000.0,"ret_pct":0.0,"qqq_diff_pp":0.0},{"year":2015,"end_usd":9654.0,"ret_pct":-3.4599999999999964,"qqq_diff_pp":0.5400000000000071},{"year":2016,"end_usd":9981.0,"ret_pct":3.3871970167806076,"qqq_diff_pp":-0.25863631655271835},{"year":2017,"end_usd":10475.0,"ret_pct":4.949403867347968,"qqq_diff_pp":-0.07572176079273518}]},"d7_a3_1x":{"nav_cents":[1000000,970800,975000,1001200,967800,1050000],"end_usd":10500.0,"total_ret_pct":5.000000000000004,"cagr_pct":0.3764311114176744,"max_dd_pct":-3.335996803835395,"beat_qqq_years":1,"total_years":4,"yearly":[{"year":2005,"end_usd":10000.0,"ret_pct":0.0,"qqq_diff_pp":0.0},{"year":2015,"end_usd":9708.0,"ret_pct":-2.9200000000000004,"qqq_diff_pp":1.0800000000000032},{"year":2016,"end_usd":10012.0,"ret_pct":3.131437989287189,"qqq_diff_pp":-0.5143953440461368},{"year":2017,"end_usd":10500.0,"ret_pct":4.874151018777462,"qqq_diff_pp":-0.15097460936324136}]},"d7_a3_2x":{"nav_cents":[1000000,976200,975000,1004300,969200,1052500],"end_usd":10525.0,"total_ret_pct":5.249999999999999,"cagr_pct":0.3948152304214636,"max_dd_pct":-3.494971622025289,"beat_qqq_years":1,"total_years":4,"yearly":[{"year":2005,"end_usd":10000.0,"ret_pct":0.0,"qqq_diff_pp":0.0},{"year":2015,"end_usd":9762.0,"ret_pct":-2.3800000000000043,"qqq_diff_pp":1.6199999999999992},{"year":2016,"end_usd":10043.0,"ret_pct":2.8785085023560697,"qqq_diff_pp":-0.7673248309772562},{"year":2017,"end_usd":10525.0,"ret_pct":4.799362740217061,"qqq_diff_pp":-0.22576288792364174}]},"mm_ew_40_60":{"nav_cents":[1000000,981600,975000,1007400,970600,1055000],"end_usd":10550.0,"total_ret_pct":5.499999999999994,"cagr_pct":0.4131590885536385,"max_dd_pct":-3.65296803652968,"beat_qqq_years":1,"total_years":4,"yearly":[{"year":2005,"end_usd":10000.0,"ret_pct":0.0,"qqq_diff_pp":0.0},{"year":2015,"end_usd":9816.0,"ret_pct":-1.8399999999999972,"qqq_diff_pp":2.1600000000000064},{"year":2016,"end_usd":10074.0,"ret_pct":2.6283618581907087,"qqq_diff_pp":-1.0174714751426173},{"year":2017,"end_usd":10550.0,"ret_pct":4.725034742902512,"qqq_diff_pp":-0.30009088523819116}]},"donchian_20":{"nav_cents":[1000000,987000,975000,1010500,972000,1057500],"end_usd":10575.0,"total_ret_pct":5.750000000000011,"cagr_pct":0.4314628690768929,"max_dd_pct":-3.8099950519544734,"beat_qqq_years":1,"total_years":4,"yearly":[{"year":2005,"end_usd":10000.0,"ret_pct":0.0,"qqq_diff_pp":0.0},{"year":2015,"end_usd":9870.0,"ret_pct":-1.3000000000000012,"qqq_diff_pp":2.7000000000000024},{"year":2016,"end_usd":10105.0,"ret_pct":2.3809523809523725,"qqq_diff_pp":-1.2648809523809534},{"year":2017,"end_usd":10575.0,"ret_pct":4.651162790697683,"qqq_diff_pp":-0.3739628374430204}]},"donchian_core40":{"nav_cents":[1000000,992400,975000,1013600,973400,1060000],"end_usd":10600.0,"total_ret_pct":6.000000000000005,"cagr_pct":0.4497267539889549,"max_dd_pct":-3.966061562746648,"beat_qqq_years":1,"total_years":4,"yearly":[{"year":2005,"end_usd":10000.0,"ret_pct":0.0,"qqq_diff_pp":0.0},{"year":2015,"end_usd":9924.0,"ret_pct":-0.7600000000000051,"qqq_diff_pp":3.2399999999999984},{"year":2016,"end_usd":10136.0,"ret_pct":2.136235388956065,"qqq_diff_pp":-1.5095979443772611},{"year":2017,"end_usd":10600.0,"ret_pct":4.577742699289655,"qqq_diff_pp":-0.4473829288510478}]},"combo_50_50":{"nav_cents":[1000000,997800,975000,1016700,974800,1062500],"end_usd":10625.0,"total_ret_pct":6.25,"cagr_pct":0.4679509240342439,"max_dd_pct":-4.1211763548736124,"beat_qqq_years":1,"total_years":4,"yearly":[{"year":2005,"end_usd":10000.0,"ret_pct":0.0,"qqq_diff_pp":0.0},{"year":2015,"end_usd":9978.0,"ret_pct":-0.21999999999999797,"qqq_diff_pp":3.7800000000000056},{"year":2016,"end_usd":10167.0,"ret_pct":1.8941671677690897,"qqq_diff_pp":-1.7516661655642363},{"year":2017,"end_usd":10625.0,"ret_pct":4.504770335398844,"qqq_diff_pp":-0.5203552927418587}]},"combo_2x_mm":{"nav_cents":[1000000,1003200,975000,1019800,976200,1065000],"end_usd":10650.0,"total_ret_pct":6.499999999999995,"cagr_pct":0.486135558715417,"max_dd_pct":-4.2753481074720545,"beat_qqq_years":1,"total_years":4,"yearly":[{"year":2005,"end_usd":10000.0,"ret_pct":0.0,"qqq_diff_pp":0.0},{"year":2015,"end_usd":10032.0,"ret_pct":0.32000000000000917,"qqq_diff_pp":4.320000000000013},{"year":2016,"end_usd":10198.0,"ret_pct":1.654704944178631,"qqq_diff_pp":-1.991128389154695},{"year":2017,"end_usd":10650.0,"ret_pct":4.43224161600313,"qqq_diff_pp":-0.5928840121375734}]}}},"start_2016":{"start":"2016-01-04","days":["2016-01-04","2016-12-30","2017-01-03","2017-12-29"],"strategies":{"QQQ":{"nav_cents":[1000000,1020000,990000,1070000],"end_usd":10700.0,"total_ret_pct":7.000000000000006,"cagr_pct":3.46735439500776,"max_dd_pct":-2.941176470588236,"beat_qqq_years":0,"total_years":2,"yearly":[{"year":2016,"end_usd":10200.0,"ret_pct":2.0000000000000018,"qqq_diff_pp":0.0},{"year":2017,"end_usd":10700.0,"ret_pct":4.90196078431373,"qqq_diff_pp":0.0}]},"VOO":{"nav_cents":[1000000,1023100,991400,1072500],"end_usd":10725.0,"total_ret_pct":7.250000000000001,"cagr_pct":3.589073923524344,"max_dd_pct":-3.0984263512853105,"beat_qqq_years":1,"total_years":2,"yearly":[{"year":2016,"end_usd":10231.0,"ret_pct":2.30999999999999,"qqq_diff_pp":0.30999999999998806},{"year":2017,"end_usd":10725.0,"ret_pct":4.828462515883092,"qqq_diff_pp":-0.07349826843063845}]},"d7_a3_1x":{"nav_cents":[1000000,1026200,992800,1075000],"end_usd":10750.0,"total_ret_pct":7.499999999999996,"cagr_pct":3.710652745231724,"max_dd_pct":-3.2547261742350453,"beat_qqq_years":1,"total_years":2,"yearly":[{"year":2016,"end_usd":10262.0,"ret_pct":2.62,"qqq_diff_pp":0.6199999999999983},{"year":2017,"end_usd":10750.0,"ret_pct":4.755408302475161,"qqq_diff_pp":-0.14655248183856884}]},"d7_a3_2x":{"nav_cents":[1000000,1029300,994200,1077500],"end_usd":10775.0,"total_ret_pct":7.74999999999999,"cagr_pct":3.8320913494448883,"max_dd_pct":-3.410084523462542,"beat_qqq_years":1,"total_years":2,"yearly":[{"year":2016,"end_usd":10293.0,"ret_pct":2.9300000000000104,"qqq_diff_pp":0.9300000000000086},{"year":2017,"end_usd":10775.0,"ret_pct":4.682794131934331,"qqq_diff_pp":-0.21916665237939892}]},"mm_ew_40_60":{"nav_cents":[1000000,1032400,995600,1080000],"end_usd":10800.0,"total_ret_pct":8.000000000000007,"cagr_pct":3.95339022264658,"max_dd_pct":-3.56450987989152,"beat_qqq_years":1,"total_years":2,"yearly":[{"year":2016,"end_usd":10324.0,"ret_pct":3.2399999999999984,"qqq_diff_pp":1.2399999999999967},{"year":2017,"end_usd":10800.0,"ret_pct":4.6106160402944685,"qqq_diff_pp":-0.2913447440192618}]},"donchian_20":{"nav_cents":[1000000,1035500,997000,1082500],"end_usd":10825.0,"total_ret_pct":8.250000000000002,"cagr_pct":4.074549848510012,"max_dd_pct":-3.718010622887491,"beat_qqq_years":1,"total_years":2,"yearly":[{"year":2016,"end_usd":10355.0,"ret_pct":3.5500000000000087,"qqq_diff_pp":1.550000000000007},{"year":2017,"end_usd":10825.0,"ret_pct":4.538870111057469,"qqq_diff_pp":-0.3630906732562611}]},"donchian_core40":{"nav_cents":[1000000,1038600,998400,1085000],"end_usd":10850.0,"total_ret_pct":8.499999999999996,"cagr_pct":4.195570707921736,"max_dd_pct":-3.8705950317735383,"beat_qqq_years":1,"total_years":2,"yearly":[{"year":2016,"end_usd":10386.0,"ret_pct":3.8599999999999968,"qqq_diff_pp":1.859999999999995},{"year":2017,"end_usd":10850.0,"ret_pct":4.467552474484893,"qqq_diff_pp":-0.4344083098288376}]},"combo_50_50":{"nav_cents":[1000000,1041700,999800,1087500],"end_usd":10875.0,"total_ret_pct":8.749999999999991,"cagr_pct":4.3164532790039845,"max_dd_pct":-4.022271287318802,"beat_qqq_years":1,"total_years":2,"yearly":[{"year":2016,"end_usd":10417.0,"ret_pct":4.170000000000007,"qqq_diff_pp":2.1700000000000053},{"year":2017,"end_usd":10875.0,"ret_pct":4.396659306902184,"qqq_diff_pp":-0.5053014774115461}]},"combo_2x_mm":{"nav_cents":[1000000,1044800,1001200,1090000],"end_usd":10900.0,"total_ret_pct":9.000000000000007,"cagr_pct":4.437198037136847,"max_dd_pct":-4.173047473200608,"beat_qqq_years":1,"total_years":2,"yearly":[{"year":2016,"end_usd":10448.0,"ret_pct":4.479999999999995,"qqq_diff_pp":2.4799999999999933},{"year":2017,"end_usd":10900.0,"ret_pct":4.326186830015311,"qqq_diff_pp":-0.5757739542984197}]}}}}</script>
+<script>
+const byId = id => document.getElementById(id);
+const number = new Intl.NumberFormat('en-US');
+const usd = value => '$' + number.format(value);
+const pct = (value, digits = 2) => value == null ? '—' : value.toFixed(digits) + '%';
+const pp = value => (value >= 0 ? '+' : '') + value.toFixed(2);
+const make = (tag, text, className) => {
+  const element = document.createElement(tag);
+  if (text != null) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+};
+function table(id, headers, rows, numeric) {
+  const head = make('thead');
+  const heading = make('tr');
+  headers.forEach((header, index) => {
+    const th = make('th', typeof header === 'string' ? header : null, numeric.includes(index) ? 'num' : '');
+    th.scope = 'col';
+    if (typeof header !== 'string') {
+      if (header.sort) th.setAttribute('aria-sort', header.sort);
+      th.append(header.button);
+    }
+    heading.append(th);
+  });
+  head.append(heading);
+  const body = make('tbody');
+  rows.forEach(row => {
+    const tr = make('tr');
+    row.forEach((value, index) => {
+      tr.append(index === 0 ? make('th', value) : make('td', value, numeric.includes(index) ? 'num' : ''));
+    });
+    tr.firstChild.scope = 'row';
+    body.append(tr);
+  });
+  byId(id).replaceChildren(head, body);
+}
+
+byId('workbench').hidden = location.protocol === 'file:';
+const dual = JSON.parse(byId('dual-start-data').textContent);
+const cohorts = ['start_2005','start_2016'];
+const shortNames = {
+  QQQ:'QQQ', VOO:'VOO', d7_a3_1x:'A3 1x', d7_a3_2x:'A3 2x',
+  mm_ew_40_60:'月度动量 40/60', donchian_20:'Donchian-20', donchian_core40:'海龟核卫 40/60',
+  combo_50_50:'双引擎 1x', combo_2x_mm:'双引擎 2x'
+};
+const navColors = ['#64748b','#475569','#7c3aed','#bc4b16','#007f73','#2469dc','#a02e78','#789215','#be374d'];
+const dualKeys = Object.keys(shortNames);
+const cohortName = key => dual[key].start.slice(0, 4);
+const navMoney = new Intl.NumberFormat('en-US', {style:'currency', currency:'USD'});
+let startMode = 'both';
+const activeCohorts = () => startMode === 'both' ? cohorts : [startMode];
+const crisis = {2008:'次贷危机', 2018:'缩表', 2020:'熔断', 2022:'加息熊市'};
+const demo = dual.source === 'synthetic-demo';
+byId('period').textContent = demo
+  ? '合成演示数据 · 净值由人工构造，仅用于浏览图表。'
+  : '本地历史回测 · 数据来源：' + dual.source + ' · 截止 ' + dual.end;
+byId('dual-source').textContent = demo
+  ? '两组各以 $10,000 起算，只展示少量虚构日期与净值。'
+  : '两组各以 $10,000 独立起算。代理标的切换日期：' +
+    Object.entries(dual.proxy_switch_dates).map(([key, value]) => key + ' ' + value).join('、');
+for (const [index,key] of dualKeys.entries()) {
+  const label = make('label');
+  const check = make('input');
+  check.type = 'checkbox';
+  check.value = key;
+  check.checked = ['QQQ','VOO','donchian_20','combo_2x_mm'].includes(key);
+  check.onchange = renderNav;
+  const dot = make('i', null, 'dot');
+  dot.style.background = navColors[index];
+  label.append(check, dot, shortNames[key]);
+  byId('nav-series').append(label);
+}
+function renderDual() {
+  const selected = activeCohorts();
+  const headers = selected.flatMap(key => ['终值','年化','最大回撤','跑赢 QQQ 年份'].map(label => cohortName(key)+' '+label));
+  table('dual-table', ['策略', ...headers], dualKeys.map(key => [
+    shortNames[key], ...selected.flatMap(start => {
+      const item = dual[start].strategies[key];
+      return [navMoney.format(item.end_usd), pct(item.cagr_pct), pct(item.max_dd_pct),
+        key === 'QQQ' ? '—' : `${item.beat_qqq_years}/${item.total_years} 年`];
+    })
+  ]), headers.map((_,i) => i+1));
+  for (const button of byId('starts').children) button.setAttribute('aria-pressed', button.value === startMode);
+  renderNav();
+}
+function renderNav() {
+  const svg = byId('nav-chart');
+  const detail = byId('nav-detail');
+  svg.replaceChildren();
+  svg.onpointermove = null;
+  svg.onpointerleave = null;
+  const selected = [...byId('nav-series').querySelectorAll('input:checked')].map(input => input.value);
+  const series = activeCohorts().flatMap(start => selected.map(key => ({
+    start, key, days:dual[start].days, nav:dual[start].strategies[key].nav_cents
+  })));
+  const plot = (tag, attributes, text) => {
+    const item = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [name,value] of Object.entries(attributes)) item.setAttribute(name,value);
+    if (text) item.textContent = text;
+    svg.append(item);
+    return item;
+  };
+  if (!series.length) {
+    plot('text',{x:82,y:35},'请至少勾选一条策略曲线。');
+    detail.textContent = '';
+    return;
+  }
+  const days = dual[activeCohorts()[0]].days;
+  const logarithmic = byId('nav-scale').value === 'log';
+  const transform = cents => logarithmic ? Math.log(cents) : cents;
+  const values = series.flatMap(item => item.nav.map(transform));
+  const low = logarithmic ? values.reduce((a,b)=>Math.min(a,b)) : 0;
+  const high = values.reduce((a,b)=>Math.max(a,b));
+  const x = index => 85 + index / (days.length-1) * 710;
+  const y = value => 280 - (value-low)/(high-low)*250;
+  for (let i=0;i<=5;i++) {
+    const tick = low+(high-low)*i/5;
+    plot('line',{x1:85,x2:795,y1:y(tick),y2:y(tick)});
+    plot('text',{x:80,y:y(tick)+4,'text-anchor':'end'},usd(Math.round((logarithmic?Math.exp(tick):tick)/100)));
+    const index = Math.round((days.length-1)*i/5);
+    plot('text',{x:x(index),y:305,'text-anchor':'middle'},days[index].slice(0,4));
+  }
+  for (const item of series) {
+    const offset = days.length-item.days.length;
+    const points = item.nav.map((value,i) => x(i+offset).toFixed(2)+','+y(transform(value)).toFixed(2)).join(' ');
+    plot('polyline',{points,fill:'none',stroke:navColors[dualKeys.indexOf(item.key)],'stroke-width':1.6,
+      'stroke-dasharray':item.start==='start_2016'?'5 3':'none'});
+  }
+  const marker = plot('line',{y1:30,y2:280,visibility:'hidden'});
+  const hint = startMode === 'both' ? '悬停查看交易日及净值。实线代表 2005 起点，虚线代表 2016 起点。' : '悬停查看交易日及净值。';
+  detail.textContent = hint;
+  svg.onpointermove = event => {
+    const pt = new DOMPoint(event.clientX,event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    const index = Math.max(0,Math.min(days.length-1,Math.round((pt.x-85)/710*(days.length-1))));
+    marker.setAttribute('x1',x(index));
+    marker.setAttribute('x2',x(index));
+    marker.setAttribute('visibility','visible');
+    const entries = series.flatMap(item => {
+      const value = item.nav[index-(days.length-item.days.length)];
+      return value == null ? [] : [cohortName(item.start)+' '+shortNames[item.key]+' '+navMoney.format(value/100)];
+    });
+    detail.textContent = days[index]+' · '+entries.join(' · ');
+  };
+  svg.onpointerleave = () => {
+    marker.setAttribute('visibility','hidden');
+    detail.textContent = hint;
+  };
+}
+function renderYearly() {
+  const group = dual[byId('year-start').value].strategies;
+  const recent = byId('year-window').value === 'recent';
+  const nav = byId('year-mode').value === 'nav';
+  const years = group.QQQ.yearly.map((row,i) => [row.year,i]).filter(([year]) => !recent || year>=2016);
+  const rows = years.map(([year,index]) => [
+    crisis[year] ? `${year} · ${crisis[year]}` : String(year),
+    ...dualKeys.map(key => {
+      const row = group[key].yearly[index];
+      return (nav ? navMoney.format(row.end_usd) : pct(row.ret_pct)) + (row.qqq_diff_pp>0 ? ' ▲' : '');
+    })
+  ]);
+  for (const [label,get] of [['累计总收益',m=>pct(m.total_ret_pct)],['最终净值',m=>navMoney.format(m.end_usd)],['年化 CAGR',m=>pct(m.cagr_pct)]]) {
+    rows.push([label,...dualKeys.map(key=>get(group[key]))]);
+  }
+  table('year-table',['年份',...dualKeys.map(key=>shortNames[key])],rows,dualKeys.map((_,i)=>i+1));
+  const body = byId('year-table').tBodies[0];
+  years.forEach(([year,index],i) => {
+    const tr = body.rows[i];
+    if (crisis[year]) tr.classList.add('crisis');
+    dualKeys.forEach((key,j) => {
+      const annual = group[key].yearly[index];
+      if (annual.ret_pct !== 0) tr.cells[j+1].classList.add(annual.ret_pct>0?'gain':'loss');
+      tr.cells[j+1].title = '年度收益 '+pct(annual.ret_pct)+' · 领先 QQQ '+pp(annual.qqq_diff_pp)+' pp';
+    });
+  });
+}
+for (const button of byId('starts').children) button.onclick = () => {
+  startMode = button.value;
+  if (startMode !== 'both') byId('year-start').value = startMode;
+  renderDual();
+  renderYearly();
+};
+byId('nav-scale').onchange = renderNav;
+for (const key of ['year-start','year-window','year-mode']) byId(key).onchange = renderYearly;
+renderDual();
+renderYearly();
+</script>
+</body>
+</html>

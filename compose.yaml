@@ -1,0 +1,28 @@
+name: klinepilot
+
+services:
+  klinepilot:
+    build:
+      context: .
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      KLINEPILOT_ENABLE_SCHEDULER: "${KLINEPILOT_ENABLE_SCHEDULER:-false}"
+      RUN_ON_START: "${RUN_ON_START:-false}"
+      APCA_API_KEY_ID: "${APCA_API_KEY_ID:-}"
+      APCA_API_SECRET_KEY: "${APCA_API_SECRET_KEY:-}"
+      ALPACA_HIST_FEED: "${ALPACA_HIST_FEED:-sip}"
+      ALPACA_LIVE_FEED: "${ALPACA_LIVE_FEED:-iex}"
+      FINNHUB_API_KEY: "${FINNHUB_API_KEY:-}"
+    ports:
+      - "127.0.0.1:${KLINEPILOT_PORT:-8899}:8899"
+    volumes:
+      - ./data:/app/data
+      - ./watchlist.json:/app/watchlist.json
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"

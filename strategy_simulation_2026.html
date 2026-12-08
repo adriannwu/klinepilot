@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>策略模拟 · KLinePilot</title>
+<style>
+:root{color-scheme:light dark;--bg:#f3f6fa;--panel:#fff;--ink:#15243b;--muted:#4f6074;--line:#dbe3ee;--up:#087856;--down:#b31d42}
+@media(prefers-color-scheme:dark){:root{--bg:#101720;--panel:#171f2c;--ink:#edf2fa;--muted:#acbbce;--line:#36455a;--up:#67ddad;--down:#ff95ab}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:24px clamp(14px,4vw,44px) 56px}a{color:inherit}nav{margin:6px 0 12px}nav a[aria-current]{font-weight:700;text-decoration:none}h1{font-size:clamp(26px,4vw,40px);margin:12px 0 0}h2{font-size:20px;margin:0 0 12px}p{margin:6px 0 18px;color:var(--muted)}section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin:16px 0}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}thead th{font-size:13px;color:var(--muted)}th:first-child,td:first-child{text-align:left}.positive{color:var(--up)}.negative{color:var(--down)}canvas{width:100%;height:280px;display:block}.legend{display:flex;gap:12px 22px;flex-wrap:wrap;margin-bottom:8px}.swatch{display:inline-block;width:12px;height:4px;vertical-align:middle;margin-right:6px}label{display:block;margin:0 0 12px}select{margin-left:8px;font:inherit}small{color:var(--muted)}
+@media(max-width:800px){section[aria-labelledby="results-title"] :is(th,td){padding:7px 5px;font-size:13px;white-space:normal}section[aria-labelledby="results-title"] td:not(:first-child){white-space:nowrap}}
+</style>
+</head>
+<body>
+<main>
+<a href="/">‹ KLinePilot 工作台</a>
+<h1 id="heading">策略模拟</h1>
+<nav aria-label="模拟区间"><a href="/simulation-continuous">2022 起连续模拟</a> · <a href="/simulation-2022">2022 年</a> · <a href="/simulation-2026">2026 年</a></nav>
+<p id="period"></p>
+<section aria-labelledby="results-title">
+<h2 id="results-title">收益与成交</h2>
+<div class="scroll"><table>
+<thead><tr><th scope="col">策略</th><th scope="col">期末净值</th><th scope="col">净盈亏</th><th scope="col">累计收益率</th><th scope="col">最大回撤</th><th scope="col">成交笔数</th><th scope="col">成交日</th></tr></thead>
+<tbody id="summary"></tbody>
+</table></div>
+<p>净值按美东收盘价计入持仓市值、现金及分红，分红按除息日入账。买卖各计一笔，含首次建仓。策略账户计入模拟费用和滑点。现金并购计入净值，明细标记为兑付。</p>
+<p>QQQ、VOO 基准在同一首日按开盘价各买入 $10,000 并持有，允许碎股。分红留作现金，基准不计交易费用和滑点。</p>
+</section>
+<section aria-labelledby="annual-title" hidden>
+<h2 id="annual-title">分年收益率</h2>
+<div class="scroll"><table id="annual"><thead></thead><tbody></tbody></table></div>
+<p>首年以初始本金为基准，其余年份以上年末净值为基准。最新一年统计至本页所示收盘日。</p>
+</section>
+<section aria-labelledby="chart-title">
+<h2 id="chart-title">每日净值（USD）</h2>
+<div class="legend" id="legend"></div>
+<canvas id="chart" role="img" aria-label="策略与买入持有基准的每日美元净值曲线"></canvas>
+</section>
+<section aria-labelledby="fills-title">
+<h2 id="fills-title">模拟成交明细</h2>
+<label>账户<select id="strategy"></select></label>
+<label>年份<select id="fills-year"><option value="">全部年份</option></select></label>
+<p id="fills-summary" aria-live="polite"></p>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th scope="col">美东交易日</th><th scope="col">标的</th><th scope="col">方向</th><th scope="col">股数</th><th scope="col">成交价（USD）</th><th scope="col">费用（USD）</th></tr></thead>
+<tbody id="fills"></tbody>
+</table></div>
+<nav aria-label="模拟成交明细分页">
+<button type="button" id="fills-prev">上一页</button>
+<button type="button" id="fills-next">下一页</button>
+<span id="fills-status" role="status"></span>
+</nav>
+</section>
+<small>历史模拟快照。使用现行策略与当前配置的股池回放历史，每日排名使用有有效历史行情的标的，股池可能与当年实际可选标的不同。行情来自 Alpaca，拆股与分红来自 Yahoo Finance。<a id="wbd-source" hidden href="https://www.sec.gov/Archives/edgar/data/2041610/000110465926113913/tm2626659d7_8k.htm">WBD 现金并购公告</a></small>
+</main>
+<script id="simulation" type="application/json">__SIMULATION_DATA__</script>
+<script>
+const data = JSON.parse(document.querySelector('#simulation').textContent);
+const names = {
+  donchian: '纯海龟突破 · 20 日',
+  monthly: '核心卫星 · 月度动量（等权）',
+  a3: 'Double 7 A3 · 2×',
+  QQQ: 'QQQ · 买入持有',
+  VOO: 'VOO · 买入持有'
+};
+const colors = ['#5387f3', '#0c9c78', '#d18828', '#ac69e5', '#d06387'];
+const money = new Intl.NumberFormat('en-US', {style:'currency', currency:'USD'});
+const quantity = new Intl.NumberFormat('en-US', {maximumFractionDigits:4});
+const price = new Intl.NumberFormat('en-US', {minimumFractionDigits:2, maximumFractionDigits:4});
+const accounts = {...data.strategies, ...data.benchmarks};
+const entries = Object.entries(accounts);
+const initial = 1000000;
+const cutoff = data.days.at(-1);
+const year = data.days[0].slice(0, 4);
+const continuous = year !== cutoff.slice(0, 4);
+const heading = continuous ? year + ' 年起连续模拟' : year + ' 策略模拟';
+document.title = heading + ' · KLinePilot';
+document.querySelector('#heading').textContent = heading;
+const route = continuous ? 'continuous' : year;
+if (location.protocol === 'file:') {
+  document.querySelector('a[href="/"]').hidden = true;
+  document.querySelector('nav').hidden = true;
+}
+document.querySelector(`nav a[href="/simulation-${route}"]`).setAttribute('aria-current', 'page');
+document.querySelector("#wbd-source").hidden = !entries.some(([, account]) =>
+  account.fills.some(fill => fill.ticker === "WBD" && fill.reason === "现金并购"));
+document.querySelector('#period').textContent =
+  `每个账户初始资金 $10,000 · ${year}-01-01 设立 · ${data.days[0]} 开始交易 · 截至 ${cutoff} 美东收盘`;
+
+function row(values) {
+  const tr = document.createElement('tr');
+  for (const value of values) {
+    const td = tr.insertCell();
+    td.textContent = value;
+  }
+  return tr;
+}
+
+if (continuous) {
+  const yearEnds = new Map(data.days.map((day, index) => [day.slice(0, 4), index]));
+  const table = document.querySelector('#annual');
+  const headings = table.tHead.insertRow();
+  for (const label of ['策略或基准', ...yearEnds.keys()]) {
+    const cell = document.createElement('th');
+    cell.scope = 'col';
+    cell.textContent = label;
+    headings.append(cell);
+  }
+  for (const [key, account] of entries) {
+    let previous = initial;
+    const returns = [...yearEnds.values()].map(index => {
+      const equity = account.nav[index];
+      const percent = (equity / previous - 1) * 100;
+      previous = equity;
+      return (percent > 0 ? '+' : '') + percent.toFixed(2) + '%';
+    });
+    table.tBodies[0].append(row([names[key], ...returns]));
+  }
+  table.closest('section').hidden = false;
+}
+
+const select = document.querySelector('#strategy');
+for (const [index, [key, strategy]] of entries.entries()) {
+  const equity = strategy.nav.at(-1);
+  const change = equity - initial;
+  const trades = strategy.fills.filter(fill => fill.reason !== '现金并购');
+  let peak = initial;
+  let drawdown = 0;
+  for (const value of strategy.nav) {
+    peak = Math.max(peak, value);
+    drawdown = Math.max(drawdown, (peak - value) / peak);
+  }
+  const tr = row([
+    names[key], money.format(equity / 100), money.format(change / 100),
+    (change / initial * 100).toFixed(2) + '%', (drawdown * 100).toFixed(2) + '%',
+    trades.length, new Set(trades.map(fill => fill.day)).size
+  ]);
+  for (const index of [2, 3]) tr.cells[index].className = change >= 0 ? 'positive' : 'negative';
+  document.querySelector('#summary').append(tr);
+  select.add(new Option(names[key], key));
+  const item = document.createElement('span');
+  const color = document.createElement('span');
+  color.className = 'swatch';
+  color.style.backgroundColor = colors[index];
+  item.append(color, names[key]);
+  document.querySelector('#legend').append(item);
+}
+
+const fillsYear = document.querySelector('#fills-year');
+const previousPage = document.querySelector('#fills-prev');
+const nextPage = document.querySelector('#fills-next');
+const fillsStatus = document.querySelector('#fills-status');
+const fillsSummary = document.querySelector('#fills-summary');
+const pageSize = 20;
+let fillsPage = 1;
+const years = new Set(Object.values(accounts).flatMap(account =>
+  account.fills.map(fill => fill.day.slice(0, 4))
+));
+for (const year of [...years].sort().reverse()) {
+  fillsYear.add(new Option(year, year));
+}
+
+function showFills() {
+  const fills = accounts[select.value].fills
+    .filter(fill => !fillsYear.value || fill.day.slice(0, 4) === fillsYear.value)
+    .reverse();
+  let buys = 0;
+  let sells = 0;
+  let redemptions = 0;
+  let fees = 0;
+  for (const fill of fills) {
+    if (fill.reason === '现金并购') {
+      redemptions += 1;
+    } else if (fill.side === 'buy') {
+      buys += 1;
+    } else {
+      sells += 1;
+    }
+    fees += fill.fee;
+  }
+  fillsSummary.textContent =
+    `筛选汇总 · 共 ${fills.length} 条 · 买入 ${buys} 笔 · 卖出 ${sells} 笔 · 兑付 ${redemptions} 笔 · 费用合计 ${money.format(fees / 100)}`;
+  const pageCount = Math.ceil(fills.length / pageSize);
+  const start = (fillsPage - 1) * pageSize;
+  const rows = fills.slice(start, start + pageSize).map(fill => row([
+    fill.day, fill.ticker, fill.reason === '现金并购' ? '兑付' : (fill.side === 'buy' ? '买入' : '卖出'),
+    quantity.format(fill.qty), price.format(fill.price), money.format(fill.fee / 100)
+  ]));
+  if (!rows.length) {
+    const empty = row(['当前筛选条件下没有模拟成交']);
+    empty.cells[0].colSpan = 6;
+    rows.push(empty);
+  }
+  document.querySelector('#fills').replaceChildren(...rows);
+  previousPage.disabled = fillsPage <= 1;
+  nextPage.disabled = fillsPage >= pageCount;
+  fillsStatus.textContent = pageCount
+    ? `第 ${fillsPage} / ${pageCount} 页 · 共 ${fills.length} 条`
+    : '共 0 条';
+}
+
+function draw() {
+  const canvas = document.querySelector('#chart');
+  const {width, height} = canvas.getBoundingClientRect();
+  const scale = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+  const marks = [initial, ...entries.flatMap(([, strategy]) => strategy.nav)];
+  const step = Math.max(10000, Math.ceil((Math.max(...marks)-Math.min(...marks))/40000)*10000);
+  const low = Math.floor(Math.min(...marks) / step) * step;
+  const high = Math.max(low + step, Math.ceil(Math.max(...marks) / step) * step);
+  const left = 63, right = width - 12, top = 14, bottom = height - 28;
+  const x = index => left + index / data.days.length * (right - left);
+  const y = value => bottom - (value - low) / (high - low) * (bottom - top);
+  const css = getComputedStyle(document.documentElement);
+  ctx.font = '12px system-ui';
+  ctx.fillStyle = css.getPropertyValue('--muted');
+  ctx.strokeStyle = css.getPropertyValue('--line');
+  for (let value = low; value <= high; value += step) {
+    ctx.fillText('$' + quantity.format(value / 100), 0, y(value) + 4);
+    ctx.beginPath();
+    ctx.moveTo(left, y(value));
+    ctx.lineTo(right, y(value));
+    ctx.stroke();
+  }
+  [0, .25, .5, .75, 1].forEach((fraction, tick) => {
+    if (width < 500 && tick % 2) return;
+    const i = Math.round(fraction * (data.days.length - 1));
+    ctx.textAlign = tick === 4 ? 'right' : tick === 0 ? 'left' : 'center';
+    const label = continuous ? data.days[i].slice(0, 7) : data.days[i].slice(5);
+    ctx.fillText(label, x(i+1), height - 6);
+  });
+  entries.forEach(([key, strategy], index) => {
+    ctx.strokeStyle = colors[index];
+    ctx.lineWidth = 2;
+    ctx.setLineDash(key in (data.benchmarks || {}) ? [5, 3] : []);
+    ctx.beginPath();
+    ctx.moveTo(left, y(initial));
+    strategy.nav.forEach((value, i) => ctx.lineTo(x(i+1), y(value)));
+    ctx.stroke();
+  });
+}
+
+function resetFillsPage() {
+  fillsPage = 1;
+  showFills();
+}
+
+select.addEventListener('change', resetFillsPage);
+fillsYear.addEventListener('change', resetFillsPage);
+previousPage.addEventListener('click', () => {
+  fillsPage -= 1;
+  showFills();
+});
+nextPage.addEventListener('click', () => {
+  fillsPage += 1;
+  showFills();
+});
+showFills();
+new ResizeObserver(draw).observe(document.querySelector('#chart'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+</script>
+</body>
+</html>

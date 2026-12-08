@@ -1,0 +1,102 @@
+    <div class="d7-today" id="{{prefix}}TodayBar" role="status" aria-live="polite">
+      <div class="d7-today-date">
+        <span class="daily-label">{{title}} · 每日操作</span>
+        <div class="d7-today-clock" id="{{prefix}}TodayDate">—</div>
+        <div class="d7-today-tz" id="{{prefix}}TodayClock">执行交易日 · 美东</div>
+      </div>
+      <div class="d7-today-body">
+        <div class="d7-today-title" id="{{prefix}}TodayTitle">正在读取海龟突破状态…</div>
+        <div class="d7-today-detail d7-operation-lines" id="{{prefix}}TodayDetail"></div>
+      </div>
+    </div>
+    <div class="strategy-hold" id="{{prefix}}StrategyHold"><strong>按策略应持有</strong><span>等待账户数据</span></div>
+    <div class="d7-toolbar">
+      <nav class="d7-nav" aria-label="海龟突破页面分区">
+        <a href="#{{prefix}}-overview">模拟账户</a>
+        <a href="#{{prefix}}-positions">当前持仓风控</a>
+        <a href="#{{prefix}}-candidates">海龟突破信号池</a>
+        <a href="#{{prefix}}-replay">10年/5年实证对照</a>
+        <a href="#{{prefix}}-universe-study">股池规模实证</a>
+        <a href="?tab=settings#don-admin">共用设置与原账本</a>
+      </nav>
+    </div>
+
+    <div class="panel d7-panel-sim" id="{{prefix}}-overview">
+      <div class="sub-header" style="flex-wrap:wrap;gap:8px">
+        <strong>一、模拟账户</strong>
+        <span class="muted" id="{{prefix}}StatusMeta">正在加载…</span>
+      </div>
+      <div class="section-pad">
+        <div class="table-wrap"><table>
+          <thead><tr><th>模拟模型</th><th>账户净值</th><th>累计收益 / 年化</th><th>最大回撤</th><th>已平仓胜率</th><th>累计手续费</th><th>可用现金</th><th>下次开盘预览</th></tr></thead>
+          <tbody id="{{prefix}}CompareBody"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div class="panel d7-panel-sim" id="{{prefix}}-positions">
+      <div class="sub-header" style="flex-wrap:wrap;gap:8px">
+        <strong>二、当前持仓与每日 10D/EMA20 退出风控<span class="tag-sim">赢家持续持有</span></strong>
+        <span class="muted" id="{{prefix}}PosMeta">—</span>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>标的</th><th>角色</th><th>股数</th><th>成本价</th><th>最新价</th><th>实际权重 / 目标权重</th><th>2×ATR 硬止损</th><th>10D低 / EMA20 状态</th><th>浮动盈亏</th></tr></thead>
+        <tbody id="{{prefix}}PosBody"></tbody>
+      </table></div>
+      <div class="sub-header"><strong>最近模拟成交</strong></div>
+      <div class="section-pad" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;">
+        <div class="table-wrap"><table>
+          <thead><tr><th>成交日</th><th>标的</th><th>方向</th><th>价格</th><th>数量</th><th>费用</th><th>原因</th></tr></thead>
+          <tbody id="{{prefix}}FillsBody"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div class="panel" id="{{prefix}}-candidates">
+      <div class="sub-header"><strong>三、最新 Donchian-20 突破扫描池（Top 15）</strong><span class="muted" id="{{prefix}}CandMeta">收盘突破 20D 前高 + 量比 ≥ 1.2x · 按 0.5×60D + 0.5×20D 择优补位</span></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>排名 / 区域</th><th>标的</th><th>最新价</th><th>动量得分</th><th>20D / 60D</th><th>量比</th><th>RSI14</th><th>10D 低点离场线</th><th>硬止损 (2×ATR)</th><th>风控状态</th></tr></thead>
+        <tbody id="{{prefix}}CandBody"></tbody>
+      </table></div>
+    </div>
+
+    <div class="panel" id="{{prefix}}-replay">
+      <div class="sub-header"><strong>四、10 年历史实证与未来 5 年压力对照（2016-12 ~ 2026-11 / 2027–2031）</strong><span class="muted">本策略与 QQQ、VOO 基准</span></div>
+      <div class="section-pad" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px;">
+        <div class="table-wrap"><table>
+          <thead><tr><th>策略对照</th><th>10Y 期末</th><th>10Y CAGR</th><th>最大回撤</th><th>夏普 / Calmar</th><th>2022 熊市</th><th>基准 5Y P50</th><th>硬熊 5Y P50</th></tr></thead>
+          <tbody id="{{prefix}}BenchBody"></tbody>
+        </table></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>危机窗口</th><th>{{title}}</th><th>QQQ</th><th>VOO</th></tr></thead>
+          <tbody id="{{prefix}}CrisisBody"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div class="panel" id="{{prefix}}-universe-study">
+      <div class="sub-header" style="flex-wrap:wrap;gap:8px">
+        <strong>五、股池规模与门控 10 年实证结论（维持 177 只 + QQQ &gt; SMA200）</strong>
+        <span class="muted">2016-12-01 ~ 2026-11-30 · Alpaca SIP 全收益 · 初始 $10,000</span>
+      </div>
+      <div class="section-pad">
+        <p class="muted" style="margin:0 0 10px 0;">
+          经 10 年同口径回测对比，当前 <b>177 只股池 + QQQ &gt; SMA200 门控</b>处于收益与夏普的黄金甜点区：往大扩池（193–197 只）会引入低斜率/周期假突破挤占 5 个槽位；往小缩池（30–135 只）会造成放量破新高信号饥荒并丢失跨行业接力龙头；放宽为 <code>QQQ 或 SPY</code> 双门控则会削弱 2022 熊市防守。
+        </p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>股池与门控方案</th><th>10Y CAGR</th><th>期末净值</th><th>最大回撤</th><th>夏普</th><th>2022 熊市</th><th>前5年 (17-21)</th><th>后5年 (22-26)</th><th>股票均仓</th></tr></thead>
+          <tbody>
+            <tr style="background:#eef8f4;font-weight:600"><td>现状：177 只 + QQQ 门控（最优）</td><td>24.89%</td><td>$91,648</td><td>-29.23%</td><td>0.93</td><td>-4.47%</td><td>22.75%</td><td>27.40%</td><td>77.6%</td></tr>
+            <tr><td>扩池：197 只（+16矿业/保险/REITs+4商品ETF）+ QQQ</td><td>24.10%</td><td>$86,068</td><td>-28.73%</td><td>0.91</td><td>-8.35%</td><td>21.81%</td><td>26.42%</td><td>78.4%</td></tr>
+            <tr><td>扩池：193 只（+16矿业/保险/REITs）+ QQQ</td><td>22.62%</td><td>$76,353</td><td>-27.05%</td><td>0.85</td><td>-8.89%</td><td>19.69%</td><td>25.92%</td><td>78.0%</td></tr>
+            <tr><td>宽门控：177 只 + 双宽基门控（QQQ 或 SPY）</td><td>22.94%</td><td>$78,360</td><td>-29.24%</td><td>0.85</td><td>-5.63%</td><td>20.60%</td><td>25.66%</td><td>79.8%</td></tr>
+            <tr><td>扩池+宽门控：197 只 + 双宽基门控</td><td>21.70%</td><td>$70,814</td><td>-32.95%</td><td>0.81</td><td>-11.88%</td><td>19.44%</td><td>23.99%</td><td>80.2%</td></tr>
+            <tr><td>缩池：135 只（去 42 只传统蓝筹）</td><td>21.36%</td><td>$68,873</td><td>-28.74%</td><td>0.76</td><td>-4.59%</td><td>22.29%</td><td>20.69%</td><td>75.3%</td></tr>
+            <tr><td>缩池：100 只（纯纳指 100）</td><td>17.71%</td><td>$50,788</td><td>-28.99%</td><td>0.67</td><td>-4.73%</td><td>17.81%</td><td>17.97%</td><td>73.1%</td></tr>
+            <tr><td>缩池：50 只（纳指前 50 龙头）</td><td>15.53%</td><td>$42,181</td><td>-21.40%</td><td>0.71</td><td>-4.77%</td><td>23.16%</td><td>8.83%</td><td>67.7%</td></tr>
+            <tr><td>缩池：30 只（纳指前 30 巨头）</td><td>15.41%</td><td>$41,741</td><td>-20.17%</td><td>0.76</td><td>-5.58%</td><td>17.46%</td><td>13.96%</td><td>62.1%</td></tr>
+            <tr><td>对照：仅 77 只扩展蓝筹</td><td>4.80%</td><td>$15,956</td><td>-32.43%</td><td>0.15</td><td>-5.75%</td><td>10.86%</td><td>-1.10%</td><td>72.2%</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>

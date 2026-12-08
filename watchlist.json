@@ -1,0 +1,50 @@
+{
+  "strategy_version": "v1.2",
+  "last_tuned": "2026-12-01",
+  "core_etfs": ["SPY", "QQQ"],
+  "macro_indices": ["^GSPC", "^IXIC", "^VIX", "^TNX"],
+  "nasdaq_top10": [
+    "AAPL",
+    "MSFT",
+    "NVDA",
+    "GOOGL",
+    "AMZN",
+    "SPCX",
+    "META",
+    "TSLA",
+    "AVGO",
+    "ANT"
+  ],
+  "risk_config": {
+    "stop_atr_multiplier": 0.5,
+    "target1_rr": 1.5,
+    "target2_rr": 2.5,
+    "vol_breakout_ratio": 1.3,
+    "orb_near_high_atr": 0.25,
+    "disabled_setups": ["开盘区间突破ORB", "极值背离反抽"],
+    "short_resistance_gate": {
+      "enabled": true,
+      "require_qqq_below_ema50_or_sma200": true,
+      "min_vix": 20.0,
+      "min_us10y_pct": 5.0,
+      "upgraded_grade": "B",
+      "max_position_scale": 0.25,
+      "force_eod_close": true
+    }
+  },
+  "swing_config": {
+    "stop_atr_multiplier": 2.2,
+    "pullback_stop_atr": 2.0,
+    "target1_rr": 1.8,
+    "target2_rr": 3.5,
+    "rsi_overbought": 75.0,
+    "pullback_max_dist_ema20_pct": 2.5,
+    "disabled_setups": []
+  },
+  "tuning_guardrails": {
+    "min_samples_to_tune": 3,
+    "rolling_window_trades": 10,
+    "min_win_rate_pct": 40.0,
+    "max_stop_atr_step": 0.1
+  }
+}
