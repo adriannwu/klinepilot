@@ -69,7 +69,6 @@ docker compose exec klinepilot sh -c 'python strategy_simulation_2026.py --conti
 
 - **AI 解读**｜在「配置与日志 → AI 连接」配置自己的模型、端点和密钥，选择要发送给模型的本地研究内容。策略解读及 A3 自动周报各自配置。调用模型会将相应研究数据发送给供应商。
 - **iMessage**｜仅 macOS。使用已登录 Messages 的用户运行 `python3 install_imessage_launch_agent.py`，在看板填写自己的收件人、relay 地址及匹配的 `IMESSAGE_RELAY_TOKEN`。容器可使用 `http://host.docker.internal:9911/imessage`，宿主需允许容器访问 relay。直接在 Mac 上运行看板时可使用本机 Messages；Windows 上仍可使用核心看板。
-- **Tailscale**｜可在部署机运行 `tailscale serve --bg 8899` 将本地端口代理给获授权的 tailnet 用户。看板允许更新模拟账本和设置，访问范围应只授予受信任用户。
 - **Google Sheets**｜可用自有表格手工导入本地 CSV 或自建同步。本项目默认使用 SQLite，未配置 Google Sheets API，也没有内置 Sheets 同步服务。
 
 ## 验收、贡献与授权
